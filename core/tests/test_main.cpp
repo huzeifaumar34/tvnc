@@ -222,6 +222,12 @@ static void testDes() {
 static void testSession() {
   std::printf("[sessão completa: auth + Raw + CopyRect + Cursor + ZRLE + DesktopSize]\n");
   ZEnc zenc;
+  // O servidor só envia cada atualização depois que o teste terminou de conferir a anterior
+  // (evita corrida: a atualização seguinte sobrescreve ou redimensiona o framebuffer).
+  std::atomic<int> gate{0};
+  auto waitGate = [&](int n) {
+    for (int i = 0; i < 1000 && gate.load() < n; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  };
   FakeServer srv("segredo", [&](FakeServer& s) {
     if (!serverHandshake(s, 130, 70)) return;
 
@@ -243,6 +249,7 @@ static void testSession() {
     if (!serverWaitRequest(s)) return;
 
     // Atualização 2: ZRLE tela inteira (130x70 = 3x2 tiles)
+    waitGate(1);
     Bytes z;
     // (0,0) 64x64 sólido
     z.push_back(1); z.push_back(255); z.push_back(0); z.push_back(0);
@@ -280,6 +287,7 @@ static void testSession() {
     if (!serverWaitRequest(s)) return;
 
     // Atualização 3: ZRLE 10x10 sólido em (5,5) — testa continuidade do fluxo zlib
+    waitGate(2);
     Bytes z3 = {1, 50, 60, 70};
     Bytes packed3 = zenc.pack(z3);
     Bytes u3;
@@ -291,6 +299,7 @@ static void testSession() {
     if (!serverWaitRequest(s)) return;
 
     // Atualização 4: DesktopSize 100x50
+    waitGate(3);
     Bytes u4;
     u4.push_back(0); u4.push_back(0); p16(u4, 1);
     rectHdr(u4, 0, 0, 100, 50, -223);
@@ -323,6 +332,7 @@ static void testSession() {
     CHECK(obs.cursor.rgba[0] == 1 && obs.cursor.rgba[12] == 11);
   }
 
+  gate = 1;
   CHECK(obs.waitFor([&] { return obs.frames >= 2; }));
   CHECK(is(pixelAt(c, 5, 5), 255, 0, 0));          // tile sólido
   CHECK(is(pixelAt(c, 64 + 3, 2), 9, 6, 7));        // tile cru: (3*3, 2*3, 7)
@@ -341,11 +351,13 @@ static void testSession() {
   CHECK(is(pixelAt(c, 128, 65), 2, 2, 2));
   CHECK(is(pixelAt(c, 129, 65), 3, 3, 3));
 
+  gate = 2;
   CHECK(obs.waitFor([&] { return obs.frames >= 3; }));
   CHECK(is(pixelAt(c, 5, 5), 50, 60, 70));
   CHECK(is(pixelAt(c, 14, 14), 50, 60, 70));
   CHECK(is(pixelAt(c, 15, 15), 255, 0, 0));
 
+  gate = 3;
   CHECK(obs.waitFor([&] { return obs.frames >= 4 && obs.resizes >= 2; }));
   CHECK(obs.rw == 100 && obs.rh == 50);
   int fw = 0, fh = 0;
