@@ -58,8 +58,7 @@ Requisitos: JDK 17, Android Studio (ou Android SDK 35 + NDK + CMake 3.22.1 pelo 
 2. `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
 3. ABIs geradas: `arm64-v8a` e `armeabi-v7a`.
 
-O build `release` é assinado com a chave de debug para facilitar a instalação direta (sideload).
-Para publicar, configure uma chave própria em `app/build.gradle.kts`.
+O build `release` é assinado com a chave definida nos GitHub Secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD` (sem eles, cai na chave de debug).
 
 ### Pelo GitHub Actions
 

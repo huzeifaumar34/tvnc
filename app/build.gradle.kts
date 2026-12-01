@@ -25,12 +25,31 @@ android {
         }
     }
 
+    // Assinatura de release: lida de variáveis de ambiente (GitHub Secrets) ou de
+    // gradle.properties / ~/.gradle/gradle.properties. Sem elas, cai na chave de debug.
+    val ksFile = (System.getenv("KEYSTORE_FILE") ?: providers.gradleProperty("KEYSTORE_FILE").orNull)
+        ?.let { file(it) }
+    val ksPassword = System.getenv("KEYSTORE_PASSWORD") ?: providers.gradleProperty("KEYSTORE_PASSWORD").orNull
+    val ksAlias = System.getenv("KEY_ALIAS") ?: providers.gradleProperty("KEY_ALIAS").orNull
+    val ksKeyPassword = System.getenv("KEY_PASSWORD") ?: providers.gradleProperty("KEY_PASSWORD").orNull
+    val hasReleaseKey = ksFile != null && ksFile.exists() && !ksPassword.isNullOrEmpty() && !ksAlias.isNullOrEmpty()
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = ksFile
+                storePassword = ksPassword
+                keyAlias = ksAlias
+                keyPassword = if (ksKeyPassword.isNullOrEmpty()) ksPassword else ksKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Assina com a chave de debug para gerar um APK instalável direto (sideload).
-            // Para publicar de verdade, troque por uma chave própria.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release")
+            else signingConfigs.getByName("debug")
         }
     }
 

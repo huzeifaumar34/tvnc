@@ -19,8 +19,8 @@ class AppPrefs(context: Context) {
     var sensitivity by mutableFloatStateOf(sp.getFloat("sensitivity", 1.5f))
         private set
 
-    fun setFullscreen(v: Boolean) { fullscreen = v; sp.edit().putBoolean("fullscreen", v).apply() }
-    fun setKeepScreenOn(v: Boolean) { keepScreenOn = v; sp.edit().putBoolean("keepScreenOn", v).apply() }
-    fun setNaturalScroll(v: Boolean) { naturalScroll = v; sp.edit().putBoolean("naturalScroll", v).apply() }
-    fun setSensitivity(v: Float) { sensitivity = v; sp.edit().putFloat("sensitivity", v).apply() }
+    fun updateFullscreen(v: Boolean) { fullscreen = v; sp.edit().putBoolean("fullscreen", v).apply() }
+    fun updateKeepScreenOn(v: Boolean) { keepScreenOn = v; sp.edit().putBoolean("keepScreenOn", v).apply() }
+    fun updateNaturalScroll(v: Boolean) { naturalScroll = v; sp.edit().putBoolean("naturalScroll", v).apply() }
+    fun updateSensitivity(v: Float) { sensitivity = v; sp.edit().putFloat("sensitivity", v).apply() }
 }
