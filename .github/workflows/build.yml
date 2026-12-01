@@ -37,8 +37,31 @@ jobs:
         with:
           gradle-version: 8.10.2
 
+      - name: Preparar keystore de assinatura
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Secret KEYSTORE_BASE64 ausente: o release será assinado com a chave de debug."
+          else
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+
       - name: Compilar APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleDebug assembleRelease --stacktrace
+
+      - name: Verificar assinatura do release
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          for f in app/build/outputs/apk/release/*.apk; do
+            echo "== $f"
+            "$APKSIGNER" verify --verbose --print-certs "$f" | grep -E "Verifies|Signer #1 certificate (DN|SHA-256)"
+          done
 
       - uses: actions/upload-artifact@v4
         with:

@@ -24,17 +24,17 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
         SwitchRow(
             "Tela cheia na sessão",
             "Esconde as barras do sistema durante a conexão (deslize da borda para mostrá-las).",
-            prefs.fullscreen, prefs::setFullscreen,
+            prefs.fullscreen, prefs::updateFullscreen,
         )
         SwitchRow(
             "Manter a tela ligada",
             "Impede que o celular apague a tela enquanto você usa a sessão.",
-            prefs.keepScreenOn, prefs::setKeepScreenOn,
+            prefs.keepScreenOn, prefs::updateKeepScreenOn,
         )
         SwitchRow(
             "Rolagem natural",
             "Dois dedos para cima rolam o conteúdo para baixo, como em um celular.",
-            prefs.naturalScroll, prefs::setNaturalScroll,
+            prefs.naturalScroll, prefs::updateNaturalScroll,
         )
         Spacer(Modifier.height(8.dp))
         Text("Velocidade do touchpad", style = MaterialTheme.typography.titleMedium)
@@ -44,7 +44,7 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
         )
         Slider(
             value = prefs.sensitivity,
-            onValueChange = { prefs.setSensitivity((Math.round(it * 10f) / 10f)) },
+            onValueChange = { prefs.updateSensitivity((Math.round(it * 10f) / 10f)) },
             valueRange = 0.5f..3f,
         )
     }
